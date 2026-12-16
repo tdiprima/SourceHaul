@@ -24,8 +24,6 @@ This is a trial install. Firefox removes it when you restart.
 4. Click the blue arrow button in the toolbar.
 5. **Keep the tab open** until the button shows `OK`.
 
-To keep it after a restart, follow the [permanent install steps](TECHNICAL.md#permanent-install).
-
 ## What the button tells you
 
 | Button | Meaning |
@@ -53,7 +51,5 @@ Look in `SourceHaul/<notebook name>/` inside your Firefox downloads folder.
 - **Firefox container tabs** may fail to download original files. SourceHaul then saves the text instead.
 
 SourceHaul sends your data to no one. It talks only to Google, using your existing sign-in.
-
-For permanent install, testing, and troubleshooting, see [TECHNICAL.md](TECHNICAL.md).
 
 <br>
