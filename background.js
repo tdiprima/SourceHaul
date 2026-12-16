@@ -1,57 +1,81 @@
-const NOTEBOOK_URL = /^https:\/\/notebooklm\.google\.com\/notebook\//;
+const HOSTS = ["notebooklm.google.com", "notebook.google.com"];
+const blobUrls = new Map();
 
-browser.runtime.onMessage.addListener((msg, sender) => {
-  if (msg?.type === "progress" && sender.tab) badge(sender.tab.id, `${msg.done}/${msg.total}`, "#555");
-});
+async function setStatus(tabId, badge, title) {
+  await browser.action.setBadgeText({ tabId, text: badge });
+  await browser.action.setTitle({ tabId, title });
+}
 
 browser.action.onClicked.addListener(async (tab) => {
-  if (!NOTEBOOK_URL.test(tab.url || "")) return badge(tab.id, "?", "#c60", "Open a NotebookLM notebook first.");
-  badge(tab.id, "…", "#555", "SourceHaul: working");
   try {
-    const [inj] = await browser.scripting.executeScript({ target: { tabId: tab.id }, files: ["lib.js", "content.js"] });
-    if (inj?.error) throw inj.error;
-    const { title, results } = inj.result;
-    const failed = await save(title, results);
-    badge(tab.id, failed ? "!" : "✓", failed ? "#c00" : "#080",
-      `SourceHaul: ${results.length - failed}/${results.length} saved` + (failed ? ", see _errors.txt" : ""));
-  } catch (e) {
-    console.error("SourceHaul", e);
-    badge(tab.id, "✗", "#c00", `SourceHaul failed: ${e?.message || e}`);
+    const url = new URL(tab.url);
+    if (url.protocol !== "https:" || !HOSTS.includes(url.hostname)) {
+      await setStatus(tab.id, "!", "SourceHaul: open a NotebookLM notebook first");
+      return;
+    }
+    const [{ error }] = await browser.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ["parse.js", "content.js"],
+    });
+    if (error) throw error;
+  } catch (error) {
+    await setStatus(tab.id, "!", `SourceHaul: ${error.message}`);
   }
 });
 
-async function save(notebookTitle, results) {
-  const dir = `SourceHaul/${SH.cleanName(notebookTitle, "notebook")}`;
-  const errors = [];
-  for (const r of results) {
-    const name = SH.cleanName(r.title);
-    if (r.error) { errors.push(`${r.title}: ${r.error}`); continue; }
-    try {
-      if (r.text) await saveText(`${dir}/${name}.txt`, r.text);
-      else errors.push(`${r.title}: no extracted text`);
-      for (const [i, url] of r.links.entries()) {
-        // Upload titles are usually filenames ("paper.pdf"); keep that extension, else ".bin".
-        const file = /\.\w{2,5}$/.test(name) ? name : `${name}.bin`;
-        await browser.downloads.download({ url, filename: `${dir}/originals/${i ? `${i}_` : ""}${file}`, conflictAction: "uniquify" })
-          .catch((e) => errors.push(`${r.title}: original file: ${e?.message || e}`));
+function checkGoogleUrl(url) {
+  const { protocol, hostname } = new URL(url);
+  if (protocol !== "https:" || !/\.(google|googleusercontent)\.com$/.test(hostname)) {
+    throw new Error("unexpected download address");
+  }
+}
+
+async function handle(message, tab) {
+  switch (message.type) {
+    case "status":
+      return setStatus(tab.id, message.badge, message.title);
+
+    case "original":
+      checkGoogleUrl(message.url);
+      return browser.downloads.download({
+        url: message.url,
+        filename: message.filename,
+        conflictAction: "uniquify",
+        incognito: tab.incognito,
+      });
+
+    case "text": {
+      const url = URL.createObjectURL(new Blob([message.text], { type: "text/plain;charset=utf-8" }));
+      try {
+        const id = await browser.downloads.download({
+          url,
+          filename: message.filename,
+          conflictAction: "uniquify",
+          incognito: tab.incognito,
+        });
+        blobUrls.set(id, url);
+        return id;
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        throw error;
       }
-    } catch (e) {
-      errors.push(`${r.title}: save: ${e?.message || e}`);
+    }
+
+    case "check": {
+      const [item] = await browser.downloads.search({ id: message.id });
+      if (!item) return { state: "interrupted", error: "download was removed" };
+      if (item.state === "in_progress") return { state: item.state };
+      if (blobUrls.has(item.id)) {
+        URL.revokeObjectURL(blobUrls.get(item.id));
+        blobUrls.delete(item.id);
+      } else if (item.state === "complete" && item.mime?.startsWith("text/html")) {
+        // An expired link or missing sign-in yields a web page, not the file.
+        await browser.downloads.removeFile(item.id);
+        return { state: "interrupted", error: "Google sent a web page instead of the file" };
+      }
+      return { state: item.state, error: item.error };
     }
   }
-  if (errors.length) await saveText(`${dir}/_errors.txt`, errors.join("\n") + "\n");
-  return results.filter((r) => r.error || !r.text).length;
 }
 
-function saveText(filename, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  // shortcut: fixed delay before revoking the blob URL; switch to downloads.onChanged if huge files fail.
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-  return browser.downloads.download({ url, filename, conflictAction: "uniquify" });
-}
-
-function badge(tabId, text, color, title) {
-  browser.action.setBadgeText({ tabId, text });
-  browser.action.setBadgeBackgroundColor({ tabId, color });
-  if (title) browser.action.setTitle({ tabId, title });
-}
+browser.runtime.onMessage.addListener((message, sender) => handle(message, sender.tab));

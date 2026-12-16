@@ -1,69 +1,55 @@
 # SourceHaul
 
-A Firefox add-on that saves every source in a NotebookLM notebook as a text file, in one click.
+A Firefox extension that downloads every source in your open NotebookLM (Gemini Notebook) notebook with one click. Use it to keep a local copy of your material.
 
-**Status: untested against live NotebookLM.** It uses Google's undocumented internal API. The first real run may fail and need fixes. See [TECHNICAL.md](TECHNICAL.md).
+**Status:** tested against recorded Google responses, not yet confirmed on a live notebook.
+
+## You need
+
+- Firefox 140 or later
+- A Google account signed in to NotebookLM
 
 ## Quick start
 
-**Needs:** Firefox 128 or newer, and a Google account signed in to NotebookLM.
+This is a trial install. Firefox removes it when you restart.
 
-1. In Firefox, open `about:debugging#/runtime/this-firefox`.
+1. Open this address in Firefox:
+   ```
+   about:debugging#/runtime/this-firefox
+   ```
 2. Click **Load Temporary Add-on** and pick `manifest.json` from this folder.
-3. Open a notebook at `https://notebooklm.google.com/notebook/...`.
-4. Click the SourceHaul toolbar button. It may show a generic puzzle-piece icon.
+3. Open a notebook at `notebook.google.com` or `notebooklm.google.com`.
+4. Click the blue arrow button in the toolbar.
+5. **Keep the tab open** until the button shows `OK`.
 
-The add-on disappears when Firefox restarts. To keep it, see [Install permanently](#install-permanently).
+To keep it after a restart, follow the [permanent install steps](TECHNICAL.md#permanent-install).
 
-## What success looks like
+## What the button tells you
 
-The toolbar button shows a badge:
+| Button | Meaning |
+|---|---|
+| A number | Sources left to process |
+| `OK` | Finished with no problems |
+| `!` | Something went wrong. Hover over the button for the reason |
 
-| Badge | Meaning |
-|-------|---------|
-| `…` or `3/10` | Working. The count shows sources fetched so far. |
-| `✓` | Done. Every source saved. |
-| `!` | Done, but some sources failed. Read `_errors.txt`. |
-| `✗` | Whole run failed. Hover the button to see the error. |
-| `?` | Current tab is not a NotebookLM notebook. |
+## Where your files go
 
-## Where the files go
+Look in `SourceHaul/<notebook name>/` inside your Firefox downloads folder.
 
-```
-~/Downloads/SourceHaul/<notebook name>/
-    <source title>.txt      one per source, the text NotebookLM extracted
-    originals/              original PDFs/uploads, only if Google gives a link
-    _errors.txt             only if something failed
-```
-
-Running it again does not overwrite files. Firefox adds a number to the new copies, for example `paper(1).txt`.
-
-**Want `~/SourceHaul` instead?** Firefox add-ons can only save inside the Firefox download folder. Link that location to your home folder (untested):
-
-```
-mkdir -p ~/SourceHaul && ln -s ~/SourceHaul ~/Downloads/SourceHaul
-```
+| File | Contents |
+|---|---|
+| `<source name>.txt` | The source's text |
+| Original file, such as a PDF | Included only when Google provides a download link |
+| `_errors.txt` | What failed and why. Appears only if there were problems |
 
 ## Watch out for
 
-- **Original files are a guess.** The add-on downloads only `googleusercontent.com` links it finds. Expect `.txt` files only.
-- **Google can break it at any time** by changing its internal API.
-- Sources with no extracted text are listed in `_errors.txt`. One failed source does not stop the others.
-- Data goes only between your browser and `notebooklm.google.com`. The add-on sends nothing anywhere else.
+- **It can break without notice.** It relies on a private Google API that Google can change at any time.
+- **Text files are plain.** Images and formatting are not included.
+- **Running it again makes copies**, such as `name(1).txt`. It does not overwrite files.
+- **Downloads are not encrypted.** Treat them as carefully as the notebook itself.
+- **Firefox container tabs** may fail to download original files. Text should still work.
 
-## Install permanently
+SourceHaul sends your data to no one. It talks only to Google, using your existing sign-in.
 
-Regular Firefox needs Mozilla's signature.
-
-1. Zip the files with `manifest.json` at the top level, not inside a folder:
-   ```
-   zip sourcehaul.zip manifest.json background.js content.js lib.js
-   ```
-2. Make a free account at [addons.mozilla.org/developers](https://addons.mozilla.org/developers/).
-3. Submit the ZIP. Choose **On your own** so it is not listed publicly.
-4. Download the signed `.xpi`.
-5. Open `about:addons`, click the gear, choose **Install Add-on From File**, and pick the `.xpi`.
-
-## More
-
-[TECHNICAL.md](TECHNICAL.md): how it works, file layout, tests, limits, troubleshooting.
+For permanent install, testing, and troubleshooting, see [TECHNICAL.md](TECHNICAL.md).
