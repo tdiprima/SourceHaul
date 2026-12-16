@@ -14,9 +14,11 @@ A Firefox extension that downloads every source in your open NotebookLM (Gemini 
 This is a trial install. Firefox removes it when you restart.
 
 1. Open this address in Firefox:
+
    ```
    about:debugging#/runtime/this-firefox
    ```
+
 2. Click **Load Temporary Add-on** and pick `manifest.json` from this folder.
 3. Open a notebook at `notebook.google.com` or `notebooklm.google.com`.
 4. Click the blue arrow button in the toolbar.
@@ -53,3 +55,5 @@ Look in `SourceHaul/<notebook name>/` inside your Firefox downloads folder.
 SourceHaul sends your data to no one. It talks only to Google, using your existing sign-in.
 
 For permanent install, testing, and troubleshooting, see [TECHNICAL.md](TECHNICAL.md).
+
+<br>
