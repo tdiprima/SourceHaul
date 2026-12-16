@@ -1,4 +1,4 @@
-# SourceHaul
+# SourceHaul 🚚 🦊
 
 A Firefox extension that downloads every source in your open NotebookLM (Gemini Notebook) notebook with one click. Use it to keep a local copy of your material.
 
