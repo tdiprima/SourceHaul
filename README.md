@@ -40,8 +40,8 @@ Look in `SourceHaul/<notebook name>/` inside your Firefox downloads folder.
 
 | File | Contents |
 |---|---|
-| `<source name>.txt` | The source's text |
-| Original file, such as a PDF | Included only when Google provides a download link |
+| Original file, such as a PDF | When Google provides a download link |
+| `<source name>.txt` | The source's text, only when there is no original file |
 | `_errors.txt` | What failed and why. Appears only if there were problems |
 
 ## Watch out for
@@ -50,7 +50,7 @@ Look in `SourceHaul/<notebook name>/` inside your Firefox downloads folder.
 - **Text files are plain.** Images and formatting are not included.
 - **Running it again makes copies**, such as `name(1).txt`. It does not overwrite files.
 - **Downloads are not encrypted.** Treat them as carefully as the notebook itself.
-- **Firefox container tabs** may fail to download original files. Text should still work.
+- **Firefox container tabs** may fail to download original files. SourceHaul then saves the text instead.
 
 SourceHaul sends your data to no one. It talks only to Google, using your existing sign-in.
 

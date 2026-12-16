@@ -63,6 +63,7 @@
         title: `SourceHaul: ${index + 1} of ${sources.length}`,
       });
 
+      // One file per source: the original if Google offers it, else the extracted text.
       let savedOriginal = false;
       if (source.originalUrl) {
         try {
@@ -74,15 +75,18 @@
         }
       }
 
-      try {
-        const text = sourceText(await call("hizoJc", [[source.id], [2], [2]]));
-        if (text) {
-          await save({ type: "text", text, filename: `${folder}/${safeName(source.title)}.txt` });
-        } else if (!savedOriginal) {
-          errors.push(`${source.title}: no text found`);
+      if (!savedOriginal) {
+        try {
+          const text = sourceText(await call("hizoJc", [[source.id], [2], [2]]));
+          if (text) {
+            const name = safeName(/\.txt$/i.test(source.title) ? source.title : `${source.title}.txt`);
+            await save({ type: "text", text, filename: `${folder}/${name}` });
+          } else {
+            errors.push(`${source.title}: no text found`);
+          }
+        } catch (error) {
+          errors.push(`${source.title}: text: ${error.message}`);
         }
-      } catch (error) {
-        errors.push(`${source.title}: text: ${error.message}`);
       }
       await sleep(200);
     }
